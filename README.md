@@ -1,236 +1,144 @@
 # Agent Tasks
 
-Backend API para agente de IA usando Microsoft Agent Framework y GitHub Models.
+Backend API for an AI agent using Microsoft Agent Framework and OpenAI-compatible models (Azure/GitHub Models).
 
-## 📋 Descripción
+## 📋 Description
 
-Este proyecto implementa un agente de IA con FastAPI como backend, utilizando Microsoft Agent Framework y GitHub Models (OpenAI GPT-4o). Está diseñado para servir como backend de una aplicación frontend.
+This project implements an AI agent with FastAPI as backend, using Microsoft Agent Framework and GitHub Models (OpenAI GPT-4o). It is designed to serve as the backend for a frontend application.
 
-## 🏗️ Estructura del Proyecto
+## 🏗️ Project Structure
 
 ```
 agent-tasks/
-├── .env.example              # Plantilla de variables de entorno
-├── .gitignore                # Archivos a ignorar en git
-├── README.md                 # Documentación
-├── pyproject.toml            # Configuración de Poetry
-├── environment.yml           # Configuración del entorno conda
-├── src/
-│   └── agent_tasks/
-│       ├── __init__.py       # Inicialización del paquete
-│       ├── main.py           # Aplicación FastAPI
-│       ├── agent.py          # Lógica del agente
-│       ├── config.py         # Configuración
-│       ├── api/              # Endpoints de la API
-│       │   ├── __init__.py
-│       │   ├── routes.py     # Rutas/endpoints
-│       │   └── models.py     # Modelos Pydantic
-│       └── middleware/       # Middleware
-│           └── __init__.py
-└── tools/                    # Herramientas personalizadas del agente
-    ├── __init__.py
-    └── example_tool.py
+├── agent.py           # FastAPI server and main handler
+├── agent_config.py    # Agent and LLM client configuration/initialization
+├── agent_tools.py     # AI tools definition for the agent
+├── environment.yml    # Conda environment configuration
+├── pyproject.toml     # Poetry configuration
+├── README.md          # Documentation
+├── run.py             # Alternative server entrypoint
 ```
 
-## 🚀 Configuración del Entorno
+## 🚀 Environment Setup
 
-### 1. Activar el entorno conda
+### 1. Create and activate the conda environment
 
 ```bash
+conda create -n agent-tasks python=3.12 -y
 conda activate agent-tasks
 ```
 
-### 2. Instalar dependencias con Poetry
+### 2. Install Poetry and dependencies
 
 ```bash
+conda install -c conda-forge poetry -y
 poetry install
 ```
 
-### 3. Configurar variables de entorno
+### 3. Configure environment variables
 
-Copia el archivo `.env.example` a `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Edita `.env` y configura tu GitHub Token:
+Create a `.env` file in the project root with the following variables (adjust according to your model provider):
 
 ```env
-GITHUB_TOKEN=tu_github_personal_access_token
-MODEL_NAME=gpt-4o
+# For Azure OpenAI or GitHub Models
+LLM_API_TOKEN=your_token
+LLM_MODEL_ID=gpt-4o-mini
+LLM_BASE_URL=https://models.inference.ai.azure.com
+
+# Optional for FastAPI
 API_PORT=8000
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173
 ```
 
-**Nota:** Necesitas un GitHub Personal Access Token con acceso a GitHub Models. Puedes obtenerlo en:
-https://github.com/settings/tokens
+**Note:** If using GitHub Models, you need a GitHub personal token with model access. If using Azure OpenAI, use the corresponding endpoint and key.
 
-## 🎯 Uso
+## 🎯 Usage
 
-### Iniciar el servidor
-
-**Opción 1 (Recomendada):**
+### Start the server
 
 ```bash
+# From the project root
+poetry run python agent.py
+
+# Or alternatively
 poetry run python run.py
 ```
 
-**Opción 2:**
+The server will be available at `http://localhost:8000`
+
+### API Documentation
+
+Once the server is running, access:
+
+- **Interactive docs (Swagger):** http://localhost:8000/docs
+- **Alternative docs (ReDoc):** http://localhost:8000/redoc
+
+## 📡 Available Endpoints
+
+### Main endpoints
+
+- `POST /agent/chat` — Chat with the agent (uses agent-state-bridge)
+
+Other endpoints may vary depending on your FastAPI and agent-state-bridge configuration.
+
+## 🛠️ Development
+
+### Add dependencies
 
 ```bash
-cd src
-poetry run python -m agent_tasks.main
+poetry add <package-name>
 ```
 
-El servidor estará disponible en `http://localhost:8000`
-
-### Documentación de la API
-
-Una vez iniciado el servidor, accede a:
-
-- **Documentación interactiva (Swagger):** http://localhost:8000/docs
-- **Documentación alternativa (ReDoc):** http://localhost:8000/redoc
-
-## 📡 Endpoints Disponibles
-
-### `GET /`
-
-Información básica de la API
-
-### `GET /api/health`
-
-Health check del servicio
-
-**Respuesta:**
-
-```json
-{
-  "status": "healthy",
-  "version": "0.1.0",
-  "agent_ready": true
-}
-```
-
-### `POST /api/chat`
-
-Enviar mensaje al agente y recibir respuesta
-
-**Request:**
-
-```json
-{
-  "message": "¿Qué puedes hacer por mí?",
-  "conversation_history": [
-    { "role": "user", "content": "Hola" },
-    { "role": "assistant", "content": "¡Hola! ¿Cómo puedo ayudarte?" }
-  ]
-}
-```
-
-**Response:**
-
-```json
-{
-  "message": "Puedo ayudarte con...",
-  "conversation_id": null
-}
-```
-
-### `POST /api/chat/stream`
-
-Streaming de respuestas del agente en tiempo real
-
-**Request:** Mismo formato que `/api/chat`
-
-**Response:** Stream de texto plano
-
-## 🛠️ Desarrollo
-
-### Agregar nuevas dependencias
-
-```bash
-poetry add nombre-del-paquete
-```
-
-### Agregar dependencias de desarrollo
-
-```bash
-poetry add --group dev nombre-del-paquete
-```
-
-### Actualizar dependencias
+### Update dependencies
 
 ```bash
 poetry update
 ```
 
-## 🔧 Configuración
+## 🔧 Configuration
 
-Todas las configuraciones se gestionan mediante variables de entorno en `.env`:
+Main variables are managed in `.env`:
 
-- `GITHUB_TOKEN`: Token de acceso a GitHub Models
-- `MODEL_NAME`: Nombre del modelo a usar (por defecto: gpt-4o)
-- `API_HOST`: Host del servidor (por defecto: 0.0.0.0)
-- `API_PORT`: Puerto del servidor (por defecto: 8000)
-- `CORS_ORIGINS`: Orígenes permitidos para CORS
-- `AGENT_NAME`: Nombre del agente
-- `AGENT_DESCRIPTION`: Descripción del agente
-- `MAX_ITERATIONS`: Máximo de iteraciones del agente
-- `TEMPERATURE`: Temperatura para la generación (0.0-1.0)
-- `LOG_LEVEL`: Nivel de logging (DEBUG, INFO, WARNING, ERROR)
+- `LLM_API_TOKEN`: Model access token (GitHub or Azure)
+- `LLM_MODEL_ID`: Model name or id (e.g. gpt-4o-mini)
+- `LLM_BASE_URL`: Model base endpoint
+- `API_PORT`: Server port (default: 8000)
+- `CORS_ORIGINS`: Allowed CORS origins
 
-## 📦 Tecnologías
+## 📦 Technologies
 
 - **Python:** 3.12
-- **Microsoft Agent Framework:** Framework para agentes de IA
-- **FastAPI:** Framework web moderno y rápido
-- **OpenAI SDK:** Cliente para GitHub Models
-- **Pydantic:** Validación de datos
-- **Uvicorn:** Servidor ASGI
-- **Poetry:** Gestión de dependencias
-- **Conda:** Entorno virtual
+- **Microsoft Agent Framework:** AI agent framework
+- **FastAPI:** Web backend
+- **agent-state-bridge:** State and action sync with frontend
+- **OpenAI SDK:** Client for OpenAI/Azure/GitHub models
+- **Pydantic:** Data validation
+- **Uvicorn:** ASGI server
+- **Poetry:** Dependency management
+- **Conda:** Virtual environment
 
-## 🤝 Integración con Frontend
+## 🤝 Modular Structure
 
-Este backend está diseñado para integrarse con aplicaciones frontend. Endpoints clave:
+- `agent.py`: FastAPI server and main agent handler.
+- `agent_config.py`: Agent and LLM client initialization/configuration.
+- `agent_tools.py`: AI tools (functions the agent can invoke).
 
-1. **Chat normal:** `POST /api/chat` - Para respuestas completas
-2. **Chat streaming:** `POST /api/chat/stream` - Para respuestas en tiempo real
-3. **Health check:** `GET /api/health` - Para verificar el estado
+This makes the project easy to extend and maintain.
 
-CORS está configurado para permitir requests desde `http://localhost:3000` y `http://localhost:5173` (puedes modificar en `.env`).
+## 🤝 Frontend Integration
 
-## 📄 Licencia
+This backend is designed to integrate with modern frontend applications. The main endpoint is `/agent/chat` (or the one exposed by agent-state-bridge). CORS is configured to allow requests from `http://localhost:3000` and `http://localhost:5173` (adjustable in `.env`).
 
-Este proyecto es de código abierto.
+## 📄 License
 
-1. **Set up a Conda Environment**
+This project is open source.
 
-   First, create and activate a new Conda environment for your project:
+---
 
-```bash
-  conda create -n agent-tasks python=3.12 -y
-```
+### Export the Conda environment (optional)
 
-2. **Activate the Environment**
-
-   Activate the newly created Conda environment:
+To export the current environment to `environment.yml`:
 
 ```bash
-  conda activate agent-tasks
-```
-
-3. **Install Poetry to handle dependencies**
-
-```bash
- conda install -c conda-forge poetry -y
-```
-
-4. **Export environment.yml file**
-
-   Export the current environment to a YAML file for future reference:
-
-```bash
-  conda env export --from-history > environment.yml
+conda env export --from-history > environment.yml
 ```
